@@ -1,0 +1,35 @@
+{
+  "name": "stow-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Stow helper: stdio MCP server that talks to your own phone over a mutually pinned TLS 1.3 link.",
+  "author": "PPV Enterprises LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Collin-Park/stow-mcp.git",
+    "directory": "apps/stow/helper"
+  },
+  "homepage": "https://github.com/Collin-Park/stow-mcp#readme",
+  "bugs": "https://github.com/Collin-Park/stow-mcp/issues",
+  "type": "module",
+  "bin": {
+    "stow-mcp": "bin/stow-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "install-lines.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/crypto/*.test.mjs\" \"test/helper/*.test.mjs\" \"test/package/*.test.mjs\" && node --test --test-concurrency=1 \"test/pairing/*.test.mjs\"",
+    "test:fast": "node --test \"test/crypto/*.test.mjs\" \"test/helper/*.test.mjs\" \"test/package/*.test.mjs\" && node --test --test-concurrency=1 \"test/pairing/[!m]*.test.mjs\"",
+    "typecheck": "npx --yes -p typescript@5.9.3 -p @types/node@22.19.1 sh -c 'tsc -p . --typeRoots \"$(dirname \"$(dirname \"$(command -v tsc)\")\")/@types\"'",
+    "test:mutants": "node --test --test-concurrency=1 --test-timeout=3600000 test/pairing/mutant_table.test.mjs"
+  }
+}

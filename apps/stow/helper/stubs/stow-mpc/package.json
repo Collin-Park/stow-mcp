@@ -1,0 +1,26 @@
+{
+  "name": "stow-mpc",
+  "version": "0.1.0",
+  "description": "Typo guard: the package you want is stow-mcp.",
+  "license": "MIT",
+  "author": "PPV Enterprises LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Collin-Park/stow-mcp.git",
+    "directory": "apps/stow/helper/stubs/stow-mpc"
+  },
+  "homepage": "https://github.com/Collin-Park/stow-mcp#readme",
+  "bugs": "https://github.com/Collin-Park/stow-mcp/issues",
+  "type": "module",
+  "bin": {
+    "stow-mpc": "bin/stow-mpc.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

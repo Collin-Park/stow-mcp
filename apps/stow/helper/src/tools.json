@@ -1,0 +1,252 @@
+{
+  "tools": [
+    {
+      "name": "list_dir",
+      "description": "List the files and folders inside one folder, one page at a time. Call it with \"/\" first: it shows the folders you may use. When the page is not the whole folder, a second text item gives the total.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Most entries to return. Default 1000.",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Entries to skip. Default 0.",
+            "minimum": 0
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "name",
+              "newest",
+              "oldest",
+              "largest"
+            ],
+            "description": "Order of the entries: \"name\" (default; folders first), \"newest\" or \"oldest\" (by modified time), \"largest\" (biggest files first, folders last). Paging applies after the sort."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "stat",
+      "description": "Show name, path, type, size and modified time of one file or folder.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "read_text",
+      "description": "Read a text file as UTF-8. Long files are cut at maxBytes and a \"truncated\" note says so. For a picture or a PDF use view_file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "maxBytes": {
+            "type": "integer",
+            "description": "Most bytes to return. Default 262144.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "read_bytes",
+      "description": "Read a byte range of a file as base64 (at most 1048576 bytes).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "First byte to read. Default 0.",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "description": "Bytes to read. Default 262144, at most 1048576.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "description": "Find files and folders by NAME (not by what is inside a file) below a folder. The query is a part of the name, in any case. Use \"/\" to search every folder you may use.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "query": {
+            "type": "string",
+            "description": "Text the name must contain."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Most results to return. Default 100.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "path",
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "write_file",
+      "description": "Create a file from text or base64 (give exactly one). Fails if the file exists unless overwrite is true; replacing an existing file needs the phone owner to confirm, and the old version goes to the trash.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "text": {
+            "type": "string",
+            "description": "UTF-8 text content."
+          },
+          "base64": {
+            "type": "string",
+            "description": "Base64 content for binary files."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace an existing file. Default false."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "make_dir",
+      "description": "Create one folder. The parent folder must exist.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "move",
+      "description": "Move or rename a file or folder tree. Fails if the target exists.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "to": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "copy",
+      "description": "Copy a file or folder tree. Fails if the target exists.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "to": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "delete",
+      "description": "Move a file or folder to the trash after the phone owner confirms. Nothing is deleted permanently.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "view_file",
+      "description": "Look at a picture or at one page of a PDF. Types: jpg, jpeg, png, webp, gif (first frame), bmp, heic, pdf. Returns the image (longest side 1024 px) and a text with the name, the original size in pixels and the number of pages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path. The first part is the storage, for example \"/internal/Download/a.zip\". Call list_dir with \"/\" to see the folders you may use."
+          },
+          "page": {
+            "type": "integer",
+            "description": "PDF page to show, counted from 1. Default 1.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  ]
+}

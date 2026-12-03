@@ -1,0 +1,10 @@
+{
+  "type": "stdio",
+  "command": "/usr/local/bin/node",
+  "args": [
+    "/Users/u/Library/Application Support/stow-mcp/app/0.1.0/bin/stow-mcp.mjs",
+    "run",
+    "--pairing",
+    "459e3bbd830ac81c"
+  ]
+}

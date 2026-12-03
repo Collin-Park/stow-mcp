@@ -1,0 +1,174 @@
+# TEMPLATE of the release workflow of the helper package (spec 4.5, S99, P39, S238, S241).
+# `tool/export_helper_repo.mjs` copies it into the separate PUBLIC repository as `.github/workflows/stow-mcp-release.yml` (S239); the monorepo has no
+# workflow file for it, and this file is not part of the published package (package.json "files" has no release folder).
+#
+# - GitHub-hosted runner only: trusted publishing does not support any other runner.
+# - Every action is pinned by its commit SHA (the tag is in the comment).
+# - No long-lived token: the publish uses OIDC (id-token: write) and trusted publishing.
+# - Four jobs (S181, S238, S241): `test` runs the repository's test code and holds NO token and no environment; then one job per package (`publish`
+#   for stow-mcp, `publish-stow-mpc` and `publish-stowmcp` for the two typo stubs) holds the OIDC token (id-token: write), runs NO repository test
+#   code, and starts only when `test` has passed (`needs`). A test file of the repository therefore never runs with the publish token.
+# - The `test` job runs the PUBLIC SUBSET of the helper tests: the files and skip patterns are data in `release/public-subset.txt` (S238), which this
+#   file does not repeat. A bare `node --test` would also run files that read the app and the specs, which the public repository does not hold.
+# - A maintainer approves each release with 2FA before it is public: every stage job is bound to the GitHub Environment "release" (required
+#   reviewers, set on the settings page), and the package is staged first.
+# - The npm CLI that stages (11.15.0) is installed from a tarball whose sha512 is checked against a constant in the workflow (never against the registry).
+# - The development package of stow-mcp is `"private": true`; its stage job removes that field before it stages, because npm refuses to
+#   publish a private package. The stubs are published as they are.
+name: stow-mcp release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+      - name: Run the public subset, part 1 (crypto, helper, package)
+        working-directory: apps/stow/helper
+        run: |
+          set -eu
+          list=release/public-subset.txt
+          skips="$(sed -n 's/^skip \(.*\) | [^|]*$/\1/p' "$list" | paste -sd '|' -)"
+          excl="$(sed -n 's/^exclude \(.*\) | [^|]*$/\1/p' "$list")"
+          [ -n "$skips" ] || { echo "no skip pattern in $list" >&2; exit 1; }
+          files=""
+          for f in test/crypto/*.test.mjs test/helper/*.test.mjs test/package/*.test.mjs; do
+            rel="${f#test/}"
+            if printf '%s\n' "$excl" | grep -qxF "$rel"; then continue; fi
+            files="$files $f"
+          done
+          node --test --test-skip-pattern="$skips" $files
+      - name: Run the public subset, part 2 (pairing, one file at a time)
+        working-directory: apps/stow/helper
+        run: |
+          set -eu
+          list=release/public-subset.txt
+          skips="$(sed -n 's/^skip \(.*\) | [^|]*$/\1/p' "$list" | paste -sd '|' -)"
+          excl="$(sed -n 's/^exclude \(.*\) | [^|]*$/\1/p' "$list")"
+          [ -n "$skips" ] || { echo "no skip pattern in $list" >&2; exit 1; }
+          files=""
+          for f in test/pairing/*.test.mjs; do
+            rel="${f#test/}"
+            if printf '%s\n' "$excl" | grep -qxF "$rel"; then continue; fi
+            files="$files $f"
+          done
+          node --test --test-concurrency=1 --test-skip-pattern="$skips" $files
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install the npm CLI that supports staged publishing, from a tarball with a checked hash
+        run: |
+          set -eu
+          want='sha512-+k0tk7lRnpMUPnC7kTuU/yrV/mnFoPhJQ75VfLtZ6fwbzOVXaPsTE/Il9Pn1DHi482byMyqkHv/XsQ76mNjXLw=='
+          dir="$(mktemp -d)"
+          npm pack npm@11.15.0 --pack-destination "$dir" > /dev/null
+          have="sha512-$(openssl dgst -sha512 -binary "$dir/npm-11.15.0.tgz" | openssl base64 -A)"
+          if [ "$have" != "$want" ]; then
+            echo "npm-11.15.0.tgz has the hash $have, expected $want" >&2
+            exit 1
+          fi
+          npm install --global "$dir/npm-11.15.0.tgz"
+      - name: Make the package publishable (the development package is private)
+        working-directory: apps/stow/helper
+        run: npm pkg delete private
+      - name: Stage the package with provenance (staged publishing, a maintainer approves it with 2FA)
+        working-directory: apps/stow/helper
+        run: npm stage publish --provenance --access public
+  publish-stow-mpc:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install the npm CLI that supports staged publishing, from a tarball with a checked hash
+        run: |
+          set -eu
+          want='sha512-+k0tk7lRnpMUPnC7kTuU/yrV/mnFoPhJQ75VfLtZ6fwbzOVXaPsTE/Il9Pn1DHi482byMyqkHv/XsQ76mNjXLw=='
+          dir="$(mktemp -d)"
+          npm pack npm@11.15.0 --pack-destination "$dir" > /dev/null
+          have="sha512-$(openssl dgst -sha512 -binary "$dir/npm-11.15.0.tgz" | openssl base64 -A)"
+          if [ "$have" != "$want" ]; then
+            echo "npm-11.15.0.tgz has the hash $have, expected $want" >&2
+            exit 1
+          fi
+          npm install --global "$dir/npm-11.15.0.tgz"
+      - name: Stage the package with provenance (staged publishing, a maintainer approves it with 2FA)
+        working-directory: apps/stow/helper/stubs/stow-mpc
+        run: npm stage publish --provenance --access public
+  publish-stowmcp:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install the npm CLI that supports staged publishing, from a tarball with a checked hash
+        run: |
+          set -eu
+          want='sha512-+k0tk7lRnpMUPnC7kTuU/yrV/mnFoPhJQ75VfLtZ6fwbzOVXaPsTE/Il9Pn1DHi482byMyqkHv/XsQ76mNjXLw=='
+          dir="$(mktemp -d)"
+          npm pack npm@11.15.0 --pack-destination "$dir" > /dev/null
+          have="sha512-$(openssl dgst -sha512 -binary "$dir/npm-11.15.0.tgz" | openssl base64 -A)"
+          if [ "$have" != "$want" ]; then
+            echo "npm-11.15.0.tgz has the hash $have, expected $want" >&2
+            exit 1
+          fi
+          npm install --global "$dir/npm-11.15.0.tgz"
+      - name: Stage the package with provenance (staged publishing, a maintainer approves it with 2FA)
+        working-directory: apps/stow/helper/stubs/stowmcp
+        run: npm stage publish --provenance --access public

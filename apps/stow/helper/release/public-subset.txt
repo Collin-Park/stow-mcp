@@ -1,0 +1,29 @@
+# The public subset of the helper tests (spec-link S238): what the `test` job of stow-mcp-release.yml leaves out.
+# Format, one entry per line (a line that starts with # and an empty line are ignored); the parts are separated by " | ":
+#   exclude <file below test/> | <reason>
+#   skip <regular expression of a test name, for --test-skip-pattern> | <reason>
+# The release template reads this file; it does not repeat a name of it. `node tool/export_helper_repo.mjs` does not export an excluded file.
+exclude helper/ai_texts_app_words.test.mjs | reads the app's ARB file and Dart sources (mobile/lib), outside the exported tree
+exclude helper/s194_link_lost_text.test.mjs | scans every file of apps/stow for the old sentence
+exclude helper/t4_text_situations.test.mjs | reads docs/text-situations.md
+exclude helper/v191_exact_line.test.mjs | reads the Dart sources of the app's MCP server
+exclude helper/v203a_texts.test.mjs | reads the app's ARB file and scans apps/stow
+exclude package/v200_check_skips.test.mjs | runs tool/check_skips.mjs of the monorepo
+exclude package/v200_install_lines.test.mjs | compares the app's copy of install-lines.json (mobile/test/support)
+exclude package/v200_limits_table.test.mjs | reads docs/limits.md
+exclude package/v200_release_gate.test.mjs | runs tool/release_gate.mjs of the monorepo
+exclude package/v200_skips_listed.test.mjs | reads the tests of the app and the link packages
+exclude package/v200_versions.test.mjs | reads pubspec.yaml and other files of the app
+exclude package/v201_spec_ids.test.mjs | reads the spec files in docs
+exclude package/v202_check_apk_abis.test.mjs | runs tool/check_apk_abis.mjs of the monorepo
+exclude package/v203c_gate_store_urls.test.mjs | runs tool/release_gate.mjs of the monorepo
+exclude pairing/t4_pairing_turns.test.mjs | left out by the verified public-subset command (drafts/npm-public-subset.sh); the cause was not written down there
+exclude package/npm_monorepo_rules.test.mjs | reads the specs, the release checklist, apps/stow and the website files (N1 sweep, N6 text, N8)
+exclude package/npm_bootstrap.test.mjs | runs tool/npm_bootstrap.sh of the monorepo
+exclude package/npm_export.test.mjs | runs tool/export_helper_repo.mjs on the git history of the monorepo
+exclude package/npm_public_subset_data.test.mjs | checks this file against the test files of the monorepo
+skip S99 \(P39\) the monorepo carries no workflow | the exported tree holds .github/workflows/stow-mcp-release.yml on purpose
+skip S195 no file of apps/stow holds the scope text | scans apps/stow, which the exported tree does not hold
+skip S215 DEVELOPING\.md has a section on waits | reads DEVELOPING.md, a dev-only file that the export does not carry (S239)
+skip S195 README\.md and DEVELOPING\.md are titled with the unscoped name | reads DEVELOPING.md, a dev-only file that the export does not carry (S239); the README title is checked by npm_page.test.mjs
+skip V5 DEVELOPING\.md names the script | reads DEVELOPING.md, a dev-only file that the export does not carry (S239)

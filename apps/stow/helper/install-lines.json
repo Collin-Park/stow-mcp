@@ -1,0 +1,11 @@
+{
+  "name": "stow-mcp",
+  "version": "0.1.0",
+  "lines": [
+    "cd ~",
+    "npx stow-mcp@0.1.0 connect"
+  ],
+  "confirmLine": "npx must say it will install stow-mcp@0.1.0. If it shows any other name, answer n.",
+  "windowsCmdNote": "cd /d %USERPROFILE%",
+  "helpLine": "npx --registry=https://registry.npmjs.org/ stow-mcp@0.1.0 connect"
+}

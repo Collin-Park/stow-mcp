@@ -1,0 +1,21 @@
+# Tests of helper/test that may skip, and why (spec-platform-p2 M294, F6 of drafts/v200-t1-facts.md).
+# Format: file (from helper/test) | a part of the test name (8 characters or more) | reason.
+# `node tool/check_skips.mjs --node <run output> --list helper/test/SKIPS.txt` fails on a skipped test that is not listed here.
+# A skip on a machine that has the tool is a fault: the tests of S197, S198, S33 and S94 guard the 24-row QR and the Node floor.
+pairing/v192_terminal_pty.test.mjs | S197 a real 24x80 terminal | needs python3 for the pseudo terminal (S197)
+pairing/v192_terminal_pty.test.mjs | S198 a real 20x60 terminal | needs python3 for the pseudo terminal (S198)
+helper/v191_exact_line_process.test.mjs | X3 install | needs python3 for the pseudo terminal (X3)
+helper/real_deps.test.mjs | S33 realDeps().isTTY | needs the `script` command for a pseudo terminal (S33)
+helper/real_deps.test.mjs | S94 the real bin run by a Node older than 22.0.0 | needs a Node older than 22.0.0 on the machine (STOW_OLD_NODE or nvm)
+helper/review_process.test.mjs | S174 remove <number> with y | needs python3 for the pseudo terminal (S174)
+helper/review_process.test.mjs | S174 uninstall with y | needs python3 for the pseudo terminal (S174)
+helper/review_process.test.mjs | S175 remove <number> | needs python3 for the pseudo terminal (S175)
+helper/review_process.test.mjs | S175 uninstall | needs python3 for the pseudo terminal (S175)
+helper/review_process.test.mjs | S177 HOME empty | needs python3 for the pseudo terminal (S177)
+helper/review_process.test.mjs | S178 an unreadable store parent | the super user ignores file modes (S178)
+helper/review_process.test.mjs | S182 doctor in a folder | not on Windows: a FIFO cannot be made (S182)
+crypto/cert.test.mjs | S3 cert: openssl judges it | needs the openssl command (S3)
+crypto/cert.test.mjs | S3 cert: mutual TLS 1.3 across stacks | needs the openssl command (S3)
+crypto/selfcheck.test.mjs | selfcheck: openssl judge passes | needs the openssl command
+crypto/selfcheck.test.mjs | selfcheck: the cross-stack TLS harness | needs the openssl command
+package/npm_export.test.mjs | S239 S238 step 2 of the test job | the pairing step of the exported tree takes about 10 minutes: it runs only with STOW_EXPORT_FULL=1 (the release run, spec-link S239)
