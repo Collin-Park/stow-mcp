@@ -5,8 +5,8 @@
 # - GitHub-hosted runner only: trusted publishing does not support any other runner.
 # - Every action is pinned by its commit SHA (the tag is in the comment).
 # - No long-lived token: the publish uses OIDC (id-token: write) and trusted publishing.
-# - Four jobs (S181, S238, S241): `test` runs the repository's test code and holds NO token and no environment; then one job per package (`publish`
-#   for stow-mcp, `publish-stow-mpc` and `publish-stowmcp` for the two typo stubs) holds the OIDC token (id-token: write), runs NO repository test
+# - Three jobs (S181, S238, S241, S243): `test` runs the repository's test code and holds NO token and no environment; then one job per package (`publish`
+#   for stow-mcp, `publish-stow-mpc` for the typo stub) holds the OIDC token (id-token: write), runs NO repository test
 #   code, and starts only when `test` has passed (`needs`). A test file of the repository therefore never runs with the publish token.
 # - The `test` job runs the PUBLIC SUBSET of the helper tests: the files and skip patterns are data in `release/public-subset.txt` (S238), which this
 #   file does not repeat. A bare `node --test` would also run files that read the app and the specs, which the public repository does not hold.
@@ -14,7 +14,7 @@
 #   reviewers, set on the settings page), and the package is staged first.
 # - The npm CLI that stages (11.15.0) is installed from a tarball whose sha512 is checked against a constant in the workflow (never against the registry).
 # - The development package of stow-mcp is `"private": true`; its stage job removes that field before it stages, because npm refuses to
-#   publish a private package. The stubs are published as they are.
+#   publish a private package. The stub is published as it is. The punctuation-only look-alike of stow-mcp is blocked by npm, so it has no stub (S243).
 name: stow-mcp release
 
 on:
@@ -138,37 +138,4 @@ jobs:
           npm install --global "$dir/npm-11.15.0.tgz"
       - name: Stage the package with provenance (staged publishing, a maintainer approves it with 2FA)
         working-directory: apps/stow/helper/stubs/stow-mpc
-        run: npm stage publish --provenance --access public
-  publish-stowmcp:
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: release
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - name: Check out the tagged commit
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - name: Set up Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22.14.0
-          registry-url: 'https://registry.npmjs.org'
-      - name: Install the npm CLI that supports staged publishing, from a tarball with a checked hash
-        run: |
-          set -eu
-          want='sha512-+k0tk7lRnpMUPnC7kTuU/yrV/mnFoPhJQ75VfLtZ6fwbzOVXaPsTE/Il9Pn1DHi482byMyqkHv/XsQ76mNjXLw=='
-          dir="$(mktemp -d)"
-          npm pack npm@11.15.0 --pack-destination "$dir" > /dev/null
-          have="sha512-$(openssl dgst -sha512 -binary "$dir/npm-11.15.0.tgz" | openssl base64 -A)"
-          if [ "$have" != "$want" ]; then
-            echo "npm-11.15.0.tgz has the hash $have, expected $want" >&2
-            exit 1
-          fi
-          npm install --global "$dir/npm-11.15.0.tgz"
-      - name: Stage the package with provenance (staged publishing, a maintainer approves it with 2FA)
-        working-directory: apps/stow/helper/stubs/stowmcp
         run: npm stage publish --provenance --access public

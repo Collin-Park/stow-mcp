@@ -101,8 +101,15 @@ test('S238 control: parseSubset reads both kinds, and refuses a line without a r
 
 // ---------------------------------------------------------------- the jobs
 
-test('S238 S241 the workflow has the jobs test, publish, publish-stow-mpc and publish-stowmcp, in this order', () => {
-  assert.deepEqual(Object.keys(jobsOf(WORKFLOW())), ['test', 'publish', 'publish-stow-mpc', 'publish-stowmcp']);
+test('S238 S241 S243 the workflow has the jobs test, publish and publish-stow-mpc, in this order (npm blocks stowmcp: no job for it)', () => {
+  assert.deepEqual(Object.keys(jobsOf(WORKFLOW())), ['test', 'publish', 'publish-stow-mpc']);
+});
+
+test('S243 the workflow text never stages, names or describes a stowmcp job or folder (comments included)', () => {
+  const text = WORKFLOW();
+  assert.ok(!/publish-stowmcp/.test(text), 'no job publish-stowmcp');
+  assert.ok(!/stubs\/stowmcp/.test(text), 'no working-directory or path of stubs/stowmcp');
+  assert.equal(text.split('\n').filter((l) => /npm stage publish/.test(l) && !l.trim().startsWith('#')).length, 2, 'two staging commands: stow-mcp and stow-mpc');
 });
 
 test('S238 the test job has timeout-minutes 60, no token, no environment and no secret', () => {
@@ -221,7 +228,7 @@ test('S238 the selection follows the data file: one more `exclude` line removes 
 
 // ---------------------------------------------------------------- the publish jobs
 
-const PUBLISH_JOBS = { publish: 'apps/stow/helper', 'publish-stow-mpc': 'apps/stow/helper/stubs/stow-mpc', 'publish-stowmcp': 'apps/stow/helper/stubs/stowmcp' };
+const PUBLISH_JOBS = { publish: 'apps/stow/helper', 'publish-stow-mpc': 'apps/stow/helper/stubs/stow-mpc' };
 
 for (const [job, dir] of Object.entries(PUBLISH_JOBS)) {
   test(`S241 ${job}: hosted runner, needs test, environment release, id-token write, a timeout, and stages ${dir} with provenance and nothing else`, () => {
@@ -251,10 +258,10 @@ for (const [job, dir] of Object.entries(PUBLISH_JOBS)) {
   });
 }
 
-test('S241 only the stage job of stow-mcp removes the field private; the stubs are not private', () => {
+test('S241 only the stage job of stow-mcp removes the field private; the stub is not private', () => {
   const jobs = jobsOf(WORKFLOW());
   assert.match(jobs.publish, /npm pkg delete private/);
-  for (const j of ['publish-stow-mpc', 'publish-stowmcp']) {
+  for (const j of ['publish-stow-mpc']) {
     assert.equal(typeof jobs[j], 'string', `job ${j} exists`);
     assert.ok(!/npm pkg delete private|\bprivate\b/.test(jobs[j]), j);
   }
@@ -319,7 +326,7 @@ for (const job of Object.keys(PUBLISH_JOBS)) {
 
 test('S99 S238 the pinned actions stay the two that were checked as valid: checkout 11bd7190 (v4.2.2) and setup-node 49933ea5 (v4.4.0), in every job', () => {
   const uses = [...WORKFLOW().matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)].map((m) => m[1]);
-  assert.equal(uses.length, 8, 'checkout and setup-node in each of the four jobs');
+  assert.equal(uses.length, 6, 'checkout and setup-node in each of the three jobs');
   const allowed = new Set(['actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683', 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020']);
   assert.deepEqual(uses.filter((u) => !allowed.has(u)), []);
 });
@@ -329,6 +336,6 @@ test('S99 S238 the workflow keeps its pinned actions, the Node 22.14.0 and the s
   assert.ok(!/npm publish/.test(t), 'only `npm stage publish`');
   assert.ok(!/NODE_AUTH_TOKEN|secrets\./.test(t));
   const versions = [...t.matchAll(/node-version:\s*["']?([0-9.x]+)["']?/g)].map((m) => m[1]);
-  assert.equal(versions.length, 4, 'every job sets its Node');
+  assert.equal(versions.length, 3, 'every job sets its Node');
   for (const v of versions) assert.equal(v, '22.14.0');
 });

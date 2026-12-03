@@ -1,4 +1,4 @@
-// Group "package": npm publish fix N7 (spec-link S241): the typo stubs `stow-mpc` and `stowmcp` under apps/stow/helper/stubs/<name>.
+// Group "package": npm publish fix N7 (spec-link S241, amended by N9 / S243): the typo stub `stow-mpc` under apps/stow/helper/stubs/<name>; npm blocks `stowmcp`, so it has none.
 // Part of the PUBLIC SUBSET (S238): it reads only files of the helper folder.
 //
 // Why it works: a person who mistypes the name runs the stub, so the tests judge what that person sees (the exact text on stderr, the exit code 1,
@@ -17,7 +17,7 @@ const read = (rel) => readFileSync(path.join(HELPER, rel), 'utf8');
 const readJson = (rel) => JSON.parse(read(rel));
 const run = promisify(execFile);
 
-const STUBS = ['stow-mpc', 'stowmcp'];
+const STUBS = ['stow-mpc'];
 const dir = (name) => `stubs/${name}`;
 const expectedText = (name) => `You typed ${name}. The package is stow-mcp.\n${readJson('install-lines.json').lines.join('\n')}\n`;
 
@@ -93,10 +93,10 @@ for (const name of STUBS) {
   });
 }
 
-test('S241 the two stubs are the two look-alike names of the spec and no other folder is under stubs/', async () => {
+test('S241 S243 the one stub is the look-alike name of the spec and no other folder is under stubs/', async () => {
   const { readdirSync } = await import('node:fs');
   assert.ok(existsSync(path.join(HELPER, 'stubs')), 'helper/stubs exists');
-  assert.deepEqual(readdirSync(path.join(HELPER, 'stubs')).sort(), ['stow-mpc', 'stowmcp']);
+  assert.deepEqual(readdirSync(path.join(HELPER, 'stubs')).sort(), ['stow-mpc']);
 });
 
 test('S241 the stubs are not part of the package stow-mcp: its tarball holds no stubs/ file', async () => {
@@ -104,4 +104,21 @@ test('S241 the stubs are not part of the package stow-mcp: its tarball holds no 
   const { stdout } = await run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: HELPER, env, maxBuffer: 20 * 1024 * 1024 });
   const names = JSON.parse(stdout)[0].files.map((f) => f.path);
   assert.deepEqual(names.filter((p) => p.startsWith('stubs/')), []);
+});
+
+test('S243 npm blocks the name stowmcp (it differs from stow-mcp only by punctuation): no stub folder, no bin and no package.json for it anywhere under the helper', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  assert.ok(!existsSync(path.join(HELPER, 'stubs', 'stowmcp')), 'stubs/stowmcp is gone');
+  const named = [];
+  const walk = (d, rel) => {
+    for (const e of readdirSync(d)) {
+      if (e === 'node_modules') continue;
+      const p = path.join(d, e);
+      const r = rel ? `${rel}/${e}` : e;
+      if (/^stowmcp(\.|$)/.test(e)) named.push(r);
+      if (statSync(p).isDirectory()) walk(p, r);
+    }
+  };
+  walk(HELPER, '');
+  assert.deepEqual(named, [], 'no file or folder of the helper is named stowmcp');
 });

@@ -34,7 +34,7 @@ test('S181 the release workflow has a test job and a separate publish job', () =
 test('S181 id-token: write is held only by the stage jobs (one per package, S241), and none of them runs a test file of the repository', () => {
   const jobs = jobsOf(WORKFLOW());
   const withToken = Object.entries(jobs).filter(([, body]) => /id-token:\s*write/.test(body));
-  assert.deepEqual(withToken.map(([n]) => n), ['publish', 'publish-stow-mpc', 'publish-stowmcp']);
+  assert.deepEqual(withToken.map(([n]) => n), ['publish', 'publish-stow-mpc']);
   for (const [name, body] of withToken) {
     assert.ok(!/node --test|npm (run )?test|npm run /.test(body), `${name} runs repository test code with the token`);
     assert.ok(/npm stage publish/.test(body), `${name} is a job that stages a package`);
